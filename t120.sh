@@ -4,6 +4,8 @@ echo "T120 start"; nvidia-smi --query-gpu=name,driver_version,clocks.max.sm --fo
 R=https://raw.githubusercontent.com/LookBehind/pearldiver/refs/heads/main
 mkdir -p /opt/t && curl -fsSL $R/t120.tar.gz | tar xz -C /opt/t && curl -fsSL $R/pearldiver-salad-bw.tar.gz | tar xz -C /opt
 cd /opt/t; C=${T120_CUBIN:-hb2.cubin}
+for b in /opt/t/bs*.cubin; do for f in golden/gputest_128x384x2048_c0.txt golden/gputest_n5.txt; do
+  echo "T120 bisect $(basename $b) $(basename $f): $(PG_MODE=w128h PG_CUBIN_FILE=$b ./gt120 $f 2>&1 | grep -oE "illegal [a-z ]+|MISMATCH|MATCH" | sort -u | tr '\n' ' ')"; done; done
 # DIAG: transcript words of the hand loop vs the CUDA reference of the same algorithm (w128x), per (cta, warp, lane, word)
 for f in golden/gputest_n5.txt; do
   PG_MODE=w128x PG_DBGMSG=/tmp/r.bin ./gt120 $f > /tmp/r.txt 2>&1; PG_MODE=w128h PG_CUBIN_FILE=/opt/t/$C PG_DBGMSG=/tmp/h.bin ./gt120 $f > /tmp/h.txt 2>&1
