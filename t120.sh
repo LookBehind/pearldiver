@@ -11,7 +11,7 @@ for mode in ref hand; do for f in golden/gputest_*.txt; do
 done; done
 M=/opt/pearldiver-salad/v/x4n/pearldiver; [ -x $M ] || M=/opt/pearldiver-salad/pearldiver
 arm() {  # $1 label, rest env; 300 s, report median of the last [stat] rates
-  env "${@:2}" timeout 300 $M --pool pool.swipe2win.co:3333 --wallet "$(curl -fsSL $R/salad-control-research.txt | sed -n "s/^WALLET=//p").t120" --worker t120 --gpus 0 --api-port 21399 > /tmp/arm.log 2>&1
+  env "${@:2}" timeout 300 $M --pool pool.swipe2win.co:3333 --wallet "$(curl -fsSL $R/salad-control-research.txt | sed -n "s/^WALLET=//p")" --worker t120 --gpus 0 --api-port 21399 > /tmp/arm.log 2>&1
   r=$(grep -oE "\[stat\] [0-9.]+ T MAC" /tmp/arm.log | awk '{print $2}' | tail -8 | sort -n | awk '{a[NR]=$1} END{print a[int((NR+1)/2)]}')
   echo "T120 arm $1: ${r:-none} TH/s | acc $(grep -ciE "accepted" /tmp/arm.log) | vfail $(grep -ciE "verify.?fail|local-verify" /tmp/arm.log) | $(grep -oE "external cubin|load failed|launch failed|MISMATCH" /tmp/arm.log | sort -u | tr '\n' ' ')"
 }
