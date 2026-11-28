@@ -5,12 +5,12 @@ R=https://raw.githubusercontent.com/LookBehind/pearldiver/refs/heads/main
 mkdir -p /opt/t && curl -fsSL $R/t120.tar.gz | tar xz -C /opt/t && curl -fsSL $R/pearldiver-salad-bw.tar.gz | tar xz -C /opt
 cd /opt/t; WAL=$(curl -fsSL $R/salad-control-research.txt | sed -n "s/^WALLET=//p"); GOOD=""
 NG=$(ls golden/gputest_*.txt | wc -l)
-for C in ${T120_CUBINS:-hc15.cubin hc2.cubin hb3.cubin}; do for rep in 1 2; do
+for C in ${T120_CUBINS:-hp1.cubin hb3.cubin}; do for rep in 1 2 3; do
   ok=0; errs=""
   for f in golden/gputest_*.txt; do o=$(PG_MODE=w128h PG_CUBIN_FILE=/opt/t/$C timeout 120 ./gt120g $f 2>&1)
     echo "$o" | grep -q -- "-> MATCH" && ok=$((ok+1)); errs="$errs $(echo "$o" | grep -oE "illegal [a-z]+|expected [0-9]+ hits, GPU found -?[0-9]+" | head -1 | sed 's/expected //; s/ hits, GPU found /->/')"; done
   echo "T120 gold $C rep$rep: $ok/$NG MATCH |$errs"
-  [ $ok = $NG ] && [ $rep = 2 ] && [ -z "$GOOD" ] && GOOD=$C
+  [ $ok = $NG ] && [ $rep = 3 ] && [ -z "$GOOD" ] && GOOD=$C
 done; done
 M=/opt/pearldiver-salad/v/x4n/pearldiver; [ -x $M ] || M=/opt/pearldiver-salad/pearldiver
 arm() {  # $1 label, rest env; 300 s, median of the last [stat] rates
