@@ -4,8 +4,11 @@ echo "T120 start"; nvidia-smi --query-gpu=name,driver_version,clocks.max.sm --fo
 R=https://raw.githubusercontent.com/LookBehind/pearldiver/refs/heads/main
 mkdir -p /opt/t && curl -fsSL $R/t120.tar.gz | tar xz -C /opt/t && curl -fsSL $R/pearldiver-salad-bw.tar.gz | tar xz -C /opt
 cd /opt/t; WAL=$(curl -fsSL $R/salad-control-research.txt | sed -n "s/^WALLET=//p"); GOOD=""
-for n in 0 30 100 300 600 900 1200 1257; do for f in gputest_128x384x2048_c0.txt gputest_n5.txt; do
-  echo "T120 exitat $n $f: $(PG_MAXGRID=1 PG_MODE=w128h PG_CUBIN_FILE=/opt/t/ex$n.cubin timeout 120 ./gt120g golden/$f 2>&1 | grep -oE "illegal [a-z]+|found -?[0-9]+" | head -2 | tr '\n' ' ')"; done; done
+for c in h0 ex0; do for f in gputest_128x384x2048_c0.txt gputest_n5.txt gputest_512x1152x4096_c64.txt; do
+  echo "T120 base $c $f: $(PG_MODE=w128h PG_CUBIN_FILE=/opt/t/$c.cubin timeout 120 ./gt120g golden/$f 2>&1 | grep -oE "illegal [a-z]+|found -?[0-9]+|MISMATCH|MATCH" | head -3 | tr '\n' ' ')"; done; done
+for f in gputest_n5.txt gputest_512x1152x4096_c64.txt; do
+  echo "T120 base w128x $f: $(PG_MODE=w128x timeout 120 ./gt120g golden/$f 2>&1 | grep -oE "illegal [a-z]+|found -?[0-9]+|MISMATCH|MATCH" | head -3 | tr '\n' ' ')"
+  echo "T120 base h0-noreorder $f: $(PG_NOREORDER=1 PG_MODE=w128h PG_CUBIN_FILE=/opt/t/h0.cubin timeout 120 ./gt120g golden/$f 2>&1 | grep -oE "illegal [a-z]+|found -?[0-9]+|MISMATCH|MATCH" | head -3 | tr '\n' ' ')"; done
 NG=$(ls golden/gputest_*.txt | wc -l)
 for C in ${T120_CUBINS:-hb2.cubin}; do for rep in 1 2; do
   ok=0; errs=""
