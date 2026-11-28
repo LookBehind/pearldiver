@@ -6,6 +6,13 @@ mkdir -p /opt/t && curl -fsSL $R/t120.tar.gz | tar xz -C /opt/t && curl -fsSL $R
 cd /opt/t; C=${T120_CUBIN:-hb2.cubin}
 for b in /opt/t/bs*.cubin; do for f in golden/gputest_128x384x2048_c0.txt golden/gputest_n5.txt; do
   echo "T120 bisect $(basename $b) $(basename $f): $(PG_MODE=w128h PG_CUBIN_FILE=$b ./gt120 $f 2>&1 | grep -oE "illegal [a-z ]+|MISMATCH|MATCH" | sort -u | tr '\n' ' ')"; done; done
+# SANITIZER: PC of the faulting instruction
+export DEBIAN_FRONTEND=noninteractive
+curl -fsSL -o /tmp/k.deb https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2204/x86_64/cuda-keyring_1.1-1_all.deb && dpkg -i /tmp/k.deb >/dev/null && apt-get update -qq && apt-get install -y -qq --no-install-recommends cuda-sanitizer-12-8 >/dev/null 2>&1
+CS=$(ls /usr/local/cuda*/compute-sanitizer/compute-sanitizer /usr/local/cuda*/bin/compute-sanitizer 2>/dev/null | head -1); echo "T120 sanitizer: ${CS:-none}"
+if [ -n "$CS" ]; then for tool in memcheck; do
+  PG_MODE=w128h PG_CUBIN_FILE=/opt/t/$C timeout 300 $CS --tool $tool --show-backtrace device --print-limit 8 ./gt120 golden/gputest_n5.txt 2>&1 | grep -vE "^\s*$" | grep -E "=====|MATCH" | head -30 | cut -c1-200 | sed "s/^/T120 san: /"
+done; fi
 # DIAG: transcript words of the hand loop vs the CUDA reference of the same algorithm (w128x), per (cta, warp, lane, word)
 for f in golden/gputest_n5.txt; do
   PG_MODE=w128x PG_DBGMSG=/tmp/r.bin ./gt120 $f > /tmp/r.txt 2>&1; PG_MODE=w128h PG_CUBIN_FILE=/opt/t/$C PG_DBGMSG=/tmp/h.bin ./gt120 $f > /tmp/h.txt 2>&1
