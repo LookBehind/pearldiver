@@ -4,13 +4,11 @@ echo "T120 start"; nvidia-smi --query-gpu=name,driver_version,clocks.max.sm --fo
 R=https://raw.githubusercontent.com/LookBehind/pearldiver/refs/heads/main
 mkdir -p /opt/t && curl -fsSL $R/t120.tar.gz | tar xz -C /opt/t && curl -fsSL $R/pearldiver-salad-bw.tar.gz | tar xz -C /opt
 cd /opt/t; WAL=$(curl -fsSL $R/salad-control-research.txt | sed -n "s/^WALLET=//p"); GOOD=""
-for c in h0 hA hB ex0 exS hb3; do for f in gputest_n5.txt gputest_512x1152x4096_c64.txt; do
-  echo "T120 iso $c $f: $(PG_MODE=w128h PG_CUBIN_FILE=/opt/t/$c.cubin timeout 120 ./gt120 golden/$f 2>&1 | grep -oE "illegal [a-z]+|found -?[0-9]+" | head -2 | tr '\n' ' ')"; done; done
 NG=$(ls golden/gputest_*.txt | wc -l)
-for C in ${T120_CUBINS:-hb3.cubin}; do for rep in 1 2; do
+for C in ${T120_CUBINS:-hc15.cubin hc2.cubin hb3.cubin}; do for rep in 1 2; do
   ok=0; errs=""
   for f in golden/gputest_*.txt; do o=$(PG_MODE=w128h PG_CUBIN_FILE=/opt/t/$C timeout 120 ./gt120g $f 2>&1)
-    echo "$o" | grep -q -- "-> MATCH" && ok=$((ok+1)); errs="$errs $(echo "$o" | grep -oE "illegal [a-z]+|found -?[0-9]+" | head -1 | tr ' ' '_')"; done
+    echo "$o" | grep -q -- "-> MATCH" && ok=$((ok+1)); errs="$errs $(echo "$o" | grep -oE "illegal [a-z]+|expected [0-9]+ hits, GPU found -?[0-9]+" | head -1 | sed 's/expected //; s/ hits, GPU found /->/')"; done
   echo "T120 gold $C rep$rep: $ok/$NG MATCH |$errs"
   [ $ok = $NG ] && [ $rep = 2 ] && [ -z "$GOOD" ] && GOOD=$C
 done; done
