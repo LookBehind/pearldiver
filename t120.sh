@@ -3,7 +3,7 @@
 echo "T120 start"; nvidia-smi --query-gpu=name,driver_version,clocks.max.sm --format=csv,noheader | sed 's/^/T120 gpu: /'
 R=https://raw.githubusercontent.com/LookBehind/pearldiver/refs/heads/main
 mkdir -p /opt/t && curl -fsSL $R/t120.tar.gz | tar xz -C /opt/t && curl -fsSL $R/pearldiver-salad-bw.tar.gz | tar xz -C /opt
-cd /opt/t; C=${T120_CUBIN:-hb1.cubin}
+cd /opt/t; C=${T120_CUBIN:-hb2.cubin}
 # DIAG: transcript words of the hand loop vs the CUDA reference of the same algorithm (w128x), per (cta, warp, lane, word)
 for f in golden/gputest_n5.txt; do
   PG_MODE=w128x PG_DBGMSG=/tmp/r.bin ./gt120 $f > /tmp/r.txt 2>&1; PG_MODE=w128h PG_CUBIN_FILE=/opt/t/$C PG_DBGMSG=/tmp/h.bin ./gt120 $f > /tmp/h.txt 2>&1
