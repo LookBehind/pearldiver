@@ -4,15 +4,7 @@ echo "T120 start"; nvidia-smi --query-gpu=name,driver_version,clocks.max.sm --fo
 R=https://raw.githubusercontent.com/LookBehind/pearldiver/refs/heads/main
 mkdir -p /opt/t && curl -fsSL $R/t120.tar.gz | tar xz -C /opt/t && curl -fsSL $R/pearldiver-salad-bw.tar.gz | tar xz -C /opt
 cd /opt/t; WAL=$(curl -fsSL $R/salad-control-research.txt | sed -n "s/^WALLET=//p"); GOOD=""
-# COREDUMP: PC + instruction of the first exception (cuda-gdb offline on the GPU core dump)
-export DEBIAN_FRONTEND=noninteractive
-curl -fsSL -o /tmp/k.deb https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2204/x86_64/cuda-keyring_1.1-1_all.deb && dpkg -i /tmp/k.deb >/dev/null && apt-get update -qq && apt-get install -y -qq --no-install-recommends cuda-gdb-12-8 >/dev/null 2>&1
-GDB=$(ls /usr/local/cuda*/bin/cuda-gdb 2>/dev/null | head -1); echo "T120 cuda-gdb: ${GDB:-none}"
-CUDA_ENABLE_COREDUMP_ON_EXCEPTION=1 CUDA_COREDUMP_FILE=/tmp/core.nvcudmp PG_MODE=w128h PG_CUBIN_FILE=/opt/t/hb2.cubin timeout 300 ./gt120 golden/gputest_n5.txt 2>&1 | grep -E "error|MATCH" | head -3 | sed "s/^/T120 cd: /"
-ls -la /tmp/core.nvcudmp 2>&1 | sed "s/^/T120 cd: /"
-if [ -n "$GDB" ] && [ -f /tmp/core.nvcudmp ]; then
-  timeout 300 $GDB -batch -ex "target cudacore /tmp/core.nvcudmp" -ex "info cuda kernels" -ex "info cuda warps" -ex "p \$pc" -ex "p \$errorpc" -ex "x/6i \$pc-0x30" -ex "info cuda lanes" ./gt120 2>&1 | grep -vE "^\s*$" | head -60 | cut -c1-200 | sed "s/^/T120 gdb: /"
-fi
+DYN=99344 ./fattr /opt/t/h0.cubin /opt/t/hb2.cubin /opt/t/hs15.cubin 2>&1 | sed "s/^/T120 fattr: /"
 NG=$(ls golden/gputest_*.txt | wc -l)
 for C in ${T120_CUBINS:-hb2.cubin}; do for rep in 1 2; do
   ok=0; errs=""
