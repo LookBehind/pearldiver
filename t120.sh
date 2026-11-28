@@ -4,6 +4,16 @@ echo "T120 start"; nvidia-smi --query-gpu=name,driver_version,clocks.max.sm --fo
 R=https://raw.githubusercontent.com/LookBehind/pearldiver/refs/heads/main
 mkdir -p /opt/t && curl -fsSL $R/t120.tar.gz | tar xz -C /opt/t && curl -fsSL $R/pearldiver-salad-bw.tar.gz | tar xz -C /opt
 cd /opt/t; C=${T120_CUBIN:-hb1.cubin}
+# DIAG: transcript words of the hand loop vs the CUDA reference of the same algorithm (w128x), per (cta, warp, lane, word)
+for f in golden/gputest_n5.txt; do
+  PG_MODE=w128x PG_DBGMSG=/tmp/r.bin ./gt120 $f > /tmp/r.txt 2>&1; PG_MODE=w128h PG_CUBIN_FILE=/opt/t/$C PG_DBGMSG=/tmp/h.bin ./gt120 $f > /tmp/h.txt 2>&1
+  echo "T120 diag ref: $(grep -oE "MISMATCH|MATCH" /tmp/r.txt | head -1) size $(stat -c %s /tmp/r.bin 2>/dev/null) | hand size $(stat -c %s /tmp/h.bin 2>/dev/null)"
+  cmp -l /tmp/r.bin /tmp/h.bin 2>/dev/null | awk '{w=int(($1-1)/4); if (w!=lw) {lw=w; th=int(w/400); i=w%400; if (i>=16) next; b=int(th/256); t=th%256; n++; cb[b]++; cw[int(t/32)]++; cl[t%32]++; ci[i]++}} END{
+    printf "T120 diag words differing: %d\n", n; s=""; for (k in cb) s=s" cta"k":"cb[k]; print "T120 diag by cta:" s
+    s=""; for (k=0;k<8;k++) s=s" "k":"(cw[k]+0); print "T120 diag by warp:" s
+    s=""; for (k=0;k<32;k++) s=s" "k":"(cl[k]+0); print "T120 diag by lane:" s
+    s=""; for (k=0;k<16;k++) s=s" "k":"(ci[k]+0); print "T120 diag by word:" s}'
+done
 for mode in ref hand; do for f in golden/gputest_*.txt; do
   if [ $mode = ref ]; then o=$(PG_MODE=w128s ./gt120 $f 2>&1); else o=$(PG_MODE=w128h PG_CUBIN_FILE=/opt/t/$C ./gt120 $f 2>&1); fi
   echo "T120 gold $mode $(basename $f): $(echo "$o" | grep -oE "MISMATCH|MATCH|load failed|open failed|external cubin|launch failed|error[^ ]*" | sort -u | tr '\n' ' ')"
