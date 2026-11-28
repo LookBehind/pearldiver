@@ -4,7 +4,8 @@ echo "T120 start"; nvidia-smi --query-gpu=name,driver_version,clocks.max.sm --fo
 R=https://raw.githubusercontent.com/LookBehind/pearldiver/refs/heads/main
 mkdir -p /opt/t && curl -fsSL $R/t120.tar.gz | tar xz -C /opt/t && curl -fsSL $R/pearldiver-salad-bw.tar.gz | tar xz -C /opt
 cd /opt/t; WAL=$(curl -fsSL $R/salad-control-research.txt | sed -n "s/^WALLET=//p"); GOOD=""
-PG_MODE=w128h PG_CUBIN_FILE=/opt/t/hp1.cubin timeout 60 ./gt120 golden/gputest_n5.txt 2>&1 | head -6 | cut -c1-200 | sed "s/^/T120 hp1out: /"
+( PG_MODE=w128h PG_CUBIN_FILE=/opt/t/hp1.cubin timeout 60 ./gt120 golden/gputest_n5.txt > /tmp/hp1.txt 2>&1; echo "rc=$?" >> /tmp/hp1.txt ) 2>>/tmp/hp1.txt; head -8 /tmp/hp1.txt | cut -c1-200 | sed "s/^/T120 hp1out: /"
+( PG_MODE=w128x PG_CUBIN_FILE=/opt/t/hp1.cubin timeout 60 ./gt120 golden/gputest_n5.txt > /tmp/hp1x.txt 2>&1; echo "rc=$?" >> /tmp/hp1x.txt ) 2>>/tmp/hp1x.txt; head -4 /tmp/hp1x.txt | cut -c1-200 | sed "s/^/T120 hp1x: /"
 NG=$(ls golden/gputest_*.txt | wc -l)
 for C in ${T120_CUBINS:-hp1.cubin hb3.cubin}; do for rep in 1 2 3; do
   ok=0; errs=""
